@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body {
+    font-family: sans-serif;
+    padding: 20px;
+}
+progress {
+    width: 100%;
+    height: 22px;
+}
+.file {
+    margin-bottom: 15px;
+}
+</style>
+</head>
+
+<body>
+<h2>Upload Files (Sequential)</h2>
+
+<input type="file" id="fileInput" multiple>
+<br><br>
+
+<div id="fileList"></div>
+
+<progress id="overall" value="0" max="100"></progress>
+<p id="overallStatus"></p>
+
+<button onclick="startUpload()">Start Upload</button>
+
+<script>
+let files = [];
+let current = 0;
+let totalBytes = 0;
+let uploadedBytes = 0;
+
+function startUpload() {
+    files = Array.from(document.getElementById("fileInput").files);
+    if (files.length === 0) return;
+
+    document.getElementById("fileList").innerHTML = "";
+    totalBytes = files.reduce((s, f) => s + f.size, 0);
+    uploadedBytes = 0;
+    current = 0;
+
+    files.forEach(f => {
+        const div = document.createElement("div");
+        div.className = "file";
+        div.innerHTML = `
+            <strong>${f.name}</strong>
+            <progress value="0" max="100"></progress>
+            <span>0%</span>
+        `;
+        document.getElementById("fileList").appendChild(div);
+    });
+
+    uploadNext();
+}
+
+function uploadNext() {
+    if (current >= files.length) {
+        document.getElementById("overallStatus").innerText = "All uploads complete ✅";
+        return;
+    }
+
+    const file = files[current];
+    const fileDiv = document.getElementsByClassName("file")[current];
+    const progress = fileDiv.querySelector("progress");
+    const label = fileDiv.querySelector("span");
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/", true);
+    xhr.setRequestHeader("X-Filename", file.name);
+
+    xhr.upload.onprogress = function (e) {
+        if (e.lengthComputable) {
+            const percent = (e.loaded / e.total) * 100;
+            progress.value = percent;
+            label.innerText = Math.round(percent) + "%";
+
+            const delta = e.loaded - (progress._last || 0);
+            uploadedBytes += delta;
+            progress._last = e.loaded;
+
+            document.getElementById("overall").value =
+                (uploadedBytes / totalBytes) * 100;
+
+            document.getElementById("overallStatus").innerText =
+                `Uploading ${file.name}`;
+        }
+    };
+
+    xhr.onload = function () {
+        current++;
+        uploadNext();
+    };
+
+    xhr.send(file);
+}
+</script>
+</body>
+</html>
