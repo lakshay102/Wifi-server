@@ -1,104 +1,268 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Send to laptop</title>
 <style>
-body {
-    font-family: sans-serif;
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --muted: #94a3b8;
+    --text: #f1f5f9;
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+    --ok: #34d399;
+    --danger: #f87171;
+    --radius: 14px;
+    --shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+    background: radial-gradient(1200px 600px at 10% -10%, #1d4ed833, transparent),
+                radial-gradient(900px 500px at 100% 0%, #7c3aed33, transparent),
+                var(--bg);
+    color: var(--text);
+    padding: 24px 18px 40px;
+  }
+  .wrap { max-width: 520px; margin: 0 auto; }
+  header {
+    margin-bottom: 22px;
+  }
+  h1 {
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0 0 8px;
+  }
+  .sub { color: var(--muted); font-size: 0.95rem; line-height: 1.45; margin: 0; }
+  .card {
+    background: linear-gradient(160deg, #1e293b, #0f172a);
+    border: 1px solid #334155;
+    border-radius: var(--radius);
     padding: 20px;
-}
-progress {
+    box-shadow: var(--shadow);
+  }
+  .row-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 18px;
+  }
+  @media (min-width: 440px) {
+    .row-actions { flex-direction: row; flex-wrap: wrap; }
+  }
+  .btn {
+    appearance: none;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.95rem;
+    padding: 12px 18px;
+    border-radius: 12px;
+    color: #0b1220;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 10px 30px rgba(56, 189, 248, 0.25);
+    transition: transform 0.12s ease, filter 0.12s ease;
+  }
+  .btn:active { transform: translateY(1px); filter: brightness(0.95); }
+  .btn-secondary {
+    color: var(--text);
+    background: #334155;
+    box-shadow: none;
+    border: 1px solid #475569;
+  }
+  .btn-secondary:hover { background: #3f4e63; }
+  .file-input {
     width: 100%;
-    height: 22px;
-}
-.file {
-    margin-bottom: 15px;
-}
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px dashed #475569;
+    background: #0b1224;
+    color: var(--muted);
+  }
+  .file-list { margin-top: 18px; display: flex; flex-direction: column; gap: 14px; }
+  .file {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #0b1224;
+    border: 1px solid #273449;
+  }
+  .file strong { display: block; margin-bottom: 8px; font-size: 0.92rem; word-break: break-all; }
+  progress {
+    width: 100%;
+    height: 12px;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  progress::-webkit-progress-bar { background: #1e293b; border-radius: 999px; }
+  progress::-webkit-progress-value {
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    border-radius: 999px;
+  }
+  progress::-moz-progress-bar {
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    border-radius: 999px;
+  }
+  .pct { font-size: 0.85rem; color: var(--muted); margin-top: 6px; }
+  .overall-wrap { margin-top: 18px; }
+  .status {
+    margin-top: 10px;
+    font-size: 0.9rem;
+    color: var(--muted);
+    min-height: 1.3em;
+  }
+  .status.ok { color: var(--ok); }
+  .status.err { color: var(--danger); }
+  footer {
+    margin-top: 22px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
 </style>
 </head>
-
 <body>
-<h2>Upload Files (Sequential)</h2>
+  <div class="wrap">
+    <header>
+      <h1>Send files to this laptop</h1>
+      <p class="sub">Pick files on your phone. They are saved on the laptop in the <strong>uploads</strong> folder.</p>
+    </header>
 
-<input type="file" id="fileInput" multiple>
-<br><br>
+    <section class="card">
+      <input class="file-input" type="file" id="fileInput" multiple>
+      <div class="row-actions">
+        <button class="btn" type="button" id="startBtn">Start upload</button>
+        <a class="btn btn-secondary" href="/share.html" style="text-decoration:none;text-align:center;display:inline-block;line-height:1.2;">Download from laptop</a>
+      </div>
 
-<div id="fileList"></div>
+      <div id="fileList" class="file-list"></div>
 
-<progress id="overall" value="0" max="100"></progress>
-<p id="overallStatus"></p>
+      <div class="overall-wrap">
+        <progress id="overall" value="0" max="100"></progress>
+        <p id="overallStatus" class="status"></p>
+      </div>
+    </section>
 
-<button onclick="startUpload()">Start Upload</button>
+    <footer>Same Wi-Fi as this laptop · Large files upload one after another</footer>
+  </div>
 
 <script>
-let files = [];
-let current = 0;
-let totalBytes = 0;
-let uploadedBytes = 0;
+(function () {
+  const fileInput = document.getElementById("fileInput");
+  const startBtn = document.getElementById("startBtn");
+  const fileListEl = document.getElementById("fileList");
+  const overall = document.getElementById("overall");
+  const overallStatus = document.getElementById("overallStatus");
 
-function startUpload() {
-    files = Array.from(document.getElementById("fileInput").files);
-    if (files.length === 0) return;
+  let files = [];
+  let current = 0;
+  let totalBytes = 0;
+  let uploadedBytes = 0;
 
-    document.getElementById("fileList").innerHTML = "";
-    totalBytes = files.reduce((s, f) => s + f.size, 0);
+  function resetState() {
+    files = [];
+    current = 0;
+    totalBytes = 0;
+    uploadedBytes = 0;
+    fileListEl.innerHTML = "";
+    overall.value = 0;
+    overallStatus.textContent = "";
+    overallStatus.className = "status";
+  }
+
+  function startUpload() {
+    files = Array.from(fileInput.files);
+    if (files.length === 0) {
+      overallStatus.textContent = "Choose at least one file first.";
+      overallStatus.className = "status err";
+      return;
+    }
+
+    fileListEl.innerHTML = "";
+    totalBytes = files.reduce(function (s, f) { return s + f.size; }, 0);
     uploadedBytes = 0;
     current = 0;
 
-    files.forEach(f => {
-        const div = document.createElement("div");
-        div.className = "file";
-        div.innerHTML = `
-            <strong>${f.name}</strong>
-            <progress value="0" max="100"></progress>
-            <span>0%</span>
-        `;
-        document.getElementById("fileList").appendChild(div);
+    files.forEach(function (f) {
+      const div = document.createElement("div");
+      div.className = "file";
+      const title = document.createElement("strong");
+      title.textContent = f.name;
+      const bar = document.createElement("progress");
+      bar.value = 0;
+      bar.max = 100;
+      const pct = document.createElement("div");
+      pct.className = "pct";
+      pct.textContent = "0%";
+      div.appendChild(title);
+      div.appendChild(bar);
+      div.appendChild(pct);
+      fileListEl.appendChild(div);
     });
 
+    overallStatus.textContent = "";
+    overallStatus.className = "status";
     uploadNext();
-}
+  }
 
-function uploadNext() {
+  function uploadNext() {
     if (current >= files.length) {
-        document.getElementById("overallStatus").innerText = "All uploads complete ✅";
-        return;
+      overallStatus.textContent = "All uploads finished.";
+      overallStatus.className = "status ok";
+      return;
     }
 
     const file = files[current];
-    const fileDiv = document.getElementsByClassName("file")[current];
+    const fileDiv = fileListEl.children[current];
     const progress = fileDiv.querySelector("progress");
-    const label = fileDiv.querySelector("span");
+    const label = fileDiv.querySelector(".pct");
 
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/", true);
+    xhr.open("POST", "/api/upload/phone", true);
     xhr.setRequestHeader("X-Filename", file.name);
 
     xhr.upload.onprogress = function (e) {
-        if (e.lengthComputable) {
-            const percent = (e.loaded / e.total) * 100;
-            progress.value = percent;
-            label.innerText = Math.round(percent) + "%";
+      if (!e.lengthComputable) {
+        return;
+      }
+      const percent = (e.loaded / e.total) * 100;
+      progress.value = percent;
+      label.textContent = Math.round(percent) + "%";
 
-            const delta = e.loaded - (progress._last || 0);
-            uploadedBytes += delta;
-            progress._last = e.loaded;
+      const last = progress.dataset.last ? Number(progress.dataset.last) : 0;
+      const delta = e.loaded - last;
+      uploadedBytes += delta;
+      progress.dataset.last = String(e.loaded);
 
-            document.getElementById("overall").value =
-                (uploadedBytes / totalBytes) * 100;
-
-            document.getElementById("overallStatus").innerText =
-                `Uploading ${file.name}`;
-        }
+      overall.value = (uploadedBytes / totalBytes) * 100;
+      overallStatus.textContent = "Uploading " + file.name;
+      overallStatus.className = "status";
     };
 
     xhr.onload = function () {
-        current++;
-        uploadNext();
+      if (xhr.status !== 200) {
+        overallStatus.textContent = "Upload failed for " + file.name + " (HTTP " + xhr.status + ").";
+        overallStatus.className = "status err";
+        return;
+      }
+      current += 1;
+      uploadNext();
+    };
+
+    xhr.onerror = function () {
+      overallStatus.textContent = "Network error while uploading " + file.name + ".";
+      overallStatus.className = "status err";
     };
 
     xhr.send(file);
-}
+  }
+
+  startBtn.addEventListener("click", startUpload);
+})();
 </script>
 </body>
 </html>

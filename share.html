@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download from laptop</title>
+<style>
+  :root {
+    --bg: #0a0f1a;
+    --card: #111827;
+    --muted: #9ca3af;
+    --text: #f9fafb;
+    --line: #1f2937;
+    --accent: #34d399;
+    --accent-2: #2dd4bf;
+    --danger: #f87171;
+    --radius: 14px;
+    --shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+    background: radial-gradient(900px 500px at 50% -20%, #065f4633, transparent),
+                var(--bg);
+    color: var(--text);
+    padding: 24px 18px 40px;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  h1 {
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0 0 8px;
+  }
+  .sub { color: var(--muted); font-size: 0.95rem; line-height: 1.45; margin: 0 0 20px; }
+  .card {
+    background: linear-gradient(180deg, #111827, #0b1220);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+  }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+  .btn {
+    appearance: none;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 10px 16px;
+    border-radius: 11px;
+    color: #022c22;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    text-decoration: none;
+    display: inline-block;
+    line-height: 1.2;
+    box-shadow: 0 10px 26px rgba(52, 211, 153, 0.22);
+  }
+  .btn-outline {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid #374151;
+    box-shadow: none;
+  }
+  .btn-outline:hover { background: #1f2937; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  li:last-child { border-bottom: none; }
+  .name { font-size: 0.92rem; word-break: break-all; flex: 1; }
+  .empty, .error { color: var(--muted); font-size: 0.92rem; padding: 10px 4px; }
+  .error { color: var(--danger); }
+  footer { margin-top: 18px; text-align: center; color: var(--muted); font-size: 0.82rem; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Files shared from the laptop</h1>
+    <p class="sub">These files were added from the laptop page. Tap download to save them on this device.</p>
+
+    <section class="card">
+      <div class="toolbar">
+        <button class="btn btn-outline" type="button" id="refreshBtn">Refresh list</button>
+        <a class="btn btn-outline" href="/upload.html">Back to phone upload</a>
+      </div>
+      <div id="content"><p class="empty">Loading…</p></div>
+    </section>
+
+    <footer>Open this page using the same URL as upload.html on your phone.</footer>
+  </div>
+
+<script>
+(function () {
+  const content = document.getElementById("content");
+  const refreshBtn = document.getElementById("refreshBtn");
+
+  function render(names) {
+    content.innerHTML = "";
+    if (!names.length) {
+      const p = document.createElement("p");
+      p.className = "empty";
+      p.textContent = "No files yet. On the laptop, open laptop.html and upload files first.";
+      content.appendChild(p);
+      return;
+    }
+
+    const ul = document.createElement("ul");
+    names.forEach(function (name) {
+      const li = document.createElement("li");
+      const span = document.createElement("span");
+      span.className = "name";
+      span.textContent = name;
+
+      const a = document.createElement("a");
+      a.className = "btn";
+      a.textContent = "Download";
+      a.href = "/api/share-file?filename=" + encodeURIComponent(name);
+
+      li.appendChild(span);
+      li.appendChild(a);
+      ul.appendChild(li);
+    });
+    content.appendChild(ul);
+  }
+
+  function load() {
+    content.innerHTML = "";
+    const loading = document.createElement("p");
+    loading.className = "empty";
+    loading.textContent = "Loading…";
+    content.appendChild(loading);
+
+    fetch("/api/list/share", { cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok) {
+          throw new Error("HTTP " + r.status);
+        }
+        return r.json();
+      })
+      .then(function (data) {
+        if (!Array.isArray(data)) {
+          throw new Error("Unexpected response");
+        }
+        render(data);
+      })
+      .catch(function () {
+        content.innerHTML = "";
+        const p = document.createElement("p");
+        p.className = "error";
+        p.textContent = "Could not load the file list. Check that the server is running and try again.";
+        content.appendChild(p);
+      });
+  }
+
+  refreshBtn.addEventListener("click", load);
+  load();
+})();
+</script>
+</body>
+</html>
