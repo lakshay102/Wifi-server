@@ -139,6 +139,7 @@ Wifi-server/
 
 ## Tips
 
+- **“Stuck” server or Ctrl+C does nothing:** Older setups used a **single-thread** socket server, so one **slow or half-finished** upload/download could block **every other** connection until it finished—and on Windows, **Ctrl+C** might not interrupt a long **blocking read** on that connection. The server now uses a **threaded** socket server so other links still work; if one tab hangs, try another or close the bad tab. If the window still ignores Ctrl+C, close the console window to stop Python.
 - **Firewall:** Windows may ask to allow Python on **private** networks the first time—allow it so the phone can connect.
 - **QR / Google Lens:** If the scanner shows the URL as text, **tap it** to open. Many phones open **`http://`** links in one step from the **Camera** app more smoothly than from some scanner apps.
 - **Port:** Default is **8080** (`wifi_share_support.py`). Change `PORT` there if something else already uses that port.
